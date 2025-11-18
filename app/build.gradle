@@ -7,11 +7,12 @@
 
 plugins {
     // Apply the application plugin to add support for building a CLI application in Java.
+    id 'java'
     id 'application'
 }
 
 java{
-    sourceCompatibility = '25'
+    sourceCompatibility = '17'
 }
 
 repositories {
@@ -53,7 +54,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'edu.univ.erp.Main'
+    mainClass = 'edu.univ.erp.util.PasswordHasher'
 }
 
 tasks.named('test') {
