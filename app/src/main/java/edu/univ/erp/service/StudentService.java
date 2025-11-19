@@ -22,6 +22,17 @@ public class StudentService {
         this.studentDAO = new StudentDAO();
     }
 
+    public List<SectionDAO.SectionCatalogRow> getMySchedule(int userId) {
+        int studentId = studentDAO.getStudentIdByUserId(userId);
+        if (studentId == -1) return List.of();
+        return sectionDAO.getSectionsByStudent(studentId);
+    }
+    
+    // Also helper to get student ID directly if needed for UI display
+    public int getStudentId(int userId) {
+        return studentDAO.getStudentIdByUserId(userId);
+    }
+
     /**
      * Gets the course catalog (viewable by everyone).
      */

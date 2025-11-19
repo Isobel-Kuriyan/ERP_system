@@ -9,6 +9,8 @@ public class Course {
     private String title;
     private int credits;
 
+    public Course() {}
+
     // --- Getters and Setters ---
     
     public int getCourseId() {
@@ -41,5 +43,11 @@ public class Course {
 
     public void setCredits(int credits) {
         this.credits = credits;
+    }
+
+    // This method is used by JComboBox to display the object text
+    @Override
+    public String toString() {
+        return courseCode + " - " + title;
     }
 }

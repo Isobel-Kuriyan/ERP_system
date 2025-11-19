@@ -11,6 +11,19 @@ import java.sql.SQLException;
  */
 public class UserAuthDAO {
 
+    public boolean updatePassword(int userId, String newHash) {
+        String sql = "UPDATE users_auth SET password_hash = ? WHERE user_id = ?";
+        try (Connection conn = AuthDbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newHash);
+            stmt.setInt(2, userId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     /**
      * A simple helper class to return all auth data from a query.
      * This is a "record" which is a modern, compact way to create a POJO.
