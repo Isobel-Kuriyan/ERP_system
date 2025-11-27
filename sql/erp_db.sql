@@ -80,6 +80,15 @@ KEY fk_grades_enrollment_idx (enrollment_id),
 CONSTRAINT fk_grades_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments (enrollment_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS `course_components` (
+  `component_id` INT NOT NULL AUTO_INCREMENT,
+  `section_id` INT NOT NULL,
+  `name` VARCHAR(50) NOT NULL,
+  `weight` INT NOT NULL, -- Percentage (e.g., 20 for 20%)
+  PRIMARY KEY (`component_id`),
+  CONSTRAINT `fk_components_section` FOREIGN KEY (`section_id`) 
+  REFERENCES `sections` (`section_id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
 -- Table for application settings
 -- *** THIS IS THE (TRULY) CORRECTED TABLE ***
 -- key is now correctly wrapped in backticks

@@ -12,7 +12,14 @@ public class AnalyticsService {
         this.gradeDAO = new GradeDAO();
     }
 
-    public record ClassStats(double avg, double high, double low, int count) {}
+    public record ClassStats(double avg, double high, double low, int count) {
+        // Add convenience getters for older Java versions or frameworks if needed, 
+        // but record syntax provides .avg(), .high() etc automatically.
+        public double avg() { return avg; }
+        public double max() { return high; } // Map high -> max for consistency with code usage
+        public double min() { return low; } // Map low -> min
+        public int count() { return count; }
+    }
 
     public ClassStats getStatsForSection(int sectionId) {
         List<GradeEntry> grades = gradeDAO.getGradebookForSection(sectionId);
@@ -26,7 +33,6 @@ public class AnalyticsService {
 
         for (GradeEntry g : grades) {
             // Calculate total weighted score for this student
-            // Assumes 20/30/50 split. Null scores treat as 0.
             double q = g.quiz() == null ? 0 : g.quiz();
             double m = g.midterm() == null ? 0 : g.midterm();
             double f = g.finalExam() == null ? 0 : g.finalExam();
@@ -40,6 +46,9 @@ public class AnalyticsService {
         }
 
         double avg = count > 0 ? sum / count : 0;
+        // If no valid grades processed, return 0s
+        if (count == 0) return new ClassStats(0, 0, 0, 0);
+        
         return new ClassStats(avg, max, min, count);
     }
 }

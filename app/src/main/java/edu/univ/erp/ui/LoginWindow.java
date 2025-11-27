@@ -15,27 +15,62 @@ public class LoginWindow extends JFrame {
     private JTextField userField;
     private JPasswordField passField;
     private JButton loginButton;
+    private Image backgroundImage;
+
+    // --- COLORS ---
+    private final Color COLOR_TEAL = new Color(0x3daca8);
+    private final Color COLOR_DARK_GREY = new Color(0x58585a);
+    private final Color COLOR_GREY = new Color(0x94959a);
+    private final Color COLOR_LIGHT_GREY = new Color(0xF2F2F2); // Light Grey for inputs
 
     public LoginWindow() {
         this.authService = new AuthService();
         
-        setTitle("University ERP - Sign In");
+        setTitle("IIITD ERP - Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(400, 550); // Taller for the logo
+        setSize(1000, 650);
         setLocationRelativeTo(null);
         
-        // Main Container with white background
-        JPanel mainPanel = new JPanel(new MigLayout("fill, insets 20", "[center]", "[center]"));
-        mainPanel.setBackground(Color.WHITE);
-        setContentPane(mainPanel);
+        // Load Background Image
+        try {
+            URL imgUrl = getClass().getResource("/images/IIITD.png"); 
+            if (imgUrl != null) {
+                backgroundImage = new ImageIcon(imgUrl).getImage();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
-        initComponents(mainPanel);
-        
+        setContentPane(new BackgroundPanel());
+        setLayout(new GridBagLayout()); // Centers the card
+
+        initComponents();
         getRootPane().setDefaultButton(loginButton);
     }
 
-    private void initComponents(JPanel panel) {
-        // 1. Logo
+    // Custom Panel for Background Image + Overlay
+    private class BackgroundPanel extends JPanel {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (backgroundImage != null) {
+                g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+                g.setColor(new Color(0, 0, 0, 140)); 
+                g.fillRect(0, 0, getWidth(), getHeight());
+            } else {
+                g.setColor(new Color(240, 240, 240));
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+        }
+    }
+
+    private void initComponents() {
+        // Login Card - White Background
+        JPanel loginCard = new JPanel(new MigLayout("wrap 1, fillx, insets 40 50 40 50", "[center]"));
+        loginCard.setBackground(Color.WHITE);
+        loginCard.putClientProperty(FlatClientProperties.STYLE, "arc: 25; dropShadow: true");
+        
+        // 1. Logo (Increased Size)
         JLabel logoLabel = new JLabel();
         URL logoUrl = getClass().getResource("/images/logo.png");
         if (logoUrl != null) {
@@ -43,55 +78,76 @@ public class LoginWindow extends JFrame {
             Image img = icon.getImage().getScaledInstance(100, 100, Image.SCALE_SMOOTH);
             logoLabel.setIcon(new ImageIcon(img));
         } else {
-            logoLabel.setText("<html><div style='font-size:40px; color:#0052D4'>&#127891;</div></html>"); // 🎓 Icon
+            logoLabel.setText("<html><span style='font-size:60px; color:#3daca8'>&#127891;</span></html>"); 
         }
-        panel.add(logoLabel, "wrap, gapbottom 20");
+        loginCard.add(logoLabel, "gapbottom 15");
 
         // 2. Title
-        JLabel titleLabel = new JLabel("University ERP");
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        titleLabel.setForeground(new Color(50, 50, 50));
-        panel.add(titleLabel, "wrap");
+        JLabel titleLabel = new JLabel("IIITD ERP");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        titleLabel.setForeground(COLOR_DARK_GREY);
+        loginCard.add(titleLabel, "gapbottom 5");
 
-        JLabel subTitle = new JLabel("Sign in to your account");
-        subTitle.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        subTitle.setForeground(Color.GRAY);
-        panel.add(subTitle, "wrap, gapbottom 30");
+        JLabel subTitle = new JLabel("Sign in to continue");
+        subTitle.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        subTitle.setForeground(COLOR_GREY);
+        loginCard.add(subTitle, "gapbottom 25");
 
-        // 3. Form Fields
-        panel.add(new JLabel("Username"), "align left, wrap");
+        // 3. Inputs
+        loginCard.add(createLabel("Username"), "align left, gaptop 5");
+        
         userField = new JTextField();
-        userField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter your username");
-        userField.putClientProperty(FlatClientProperties.STYLE, "arc:10; borderWidth:1; borderColor:#cccccc");
+        userField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter username");
+        // Style: Light Grey Background, No Border (Flat style)
+        userField.putClientProperty(FlatClientProperties.STYLE, "arc: 10; borderWidth: 0; focusWidth: 1");
+        userField.setBackground(COLOR_LIGHT_GREY); // <--- Explicit Light Grey
         userField.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        panel.add(userField, "w 300!, h 40!, wrap, gapbottom 15");
+        loginCard.add(userField, "w 320!, h 45!"); 
 
-        panel.add(new JLabel("Password"), "align left, wrap");
+        loginCard.add(createLabel("Password"), "align left, gaptop 10");
+        
         passField = new JPasswordField();
-        passField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter your password");
-        passField.putClientProperty(FlatClientProperties.STYLE, "arc:10; borderWidth:1; borderColor:#cccccc");
-        passField.putClientProperty(FlatClientProperties.STYLE_CLASS, "showRevealButton");
+        passField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Enter password");
+        passField.putClientProperty(FlatClientProperties.STYLE, "arc: 10; showRevealButton: true; borderWidth: 0; focusWidth: 1");
+        passField.setBackground(COLOR_LIGHT_GREY); // <--- Explicit Light Grey
         passField.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-        panel.add(passField, "w 300!, h 40!, wrap, gapbottom 10");
+        loginCard.add(passField, "w 320!, h 45!");
 
+        // Forgot Password
         JButton forgotBtn = new JButton("Forgot Password?");
+        forgotBtn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        forgotBtn.setForeground(COLOR_TEAL);
         forgotBtn.setBorderPainted(false);
         forgotBtn.setContentAreaFilled(false);
-        forgotBtn.setForeground(new Color(0, 120, 215));
         forgotBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        forgotBtn.addActionListener(e -> JOptionPane.showMessageDialog(this, "Please contact the IT Helpdesk to reset your password."));
-        panel.add(forgotBtn, "align right, wrap, gapbottom 20");
+        forgotBtn.addActionListener(e -> JOptionPane.showMessageDialog(this, "Please contact the admin to reset your password."));
+        loginCard.add(forgotBtn, "align right, gapbottom 20");
 
-        // 4. Login Button
+        // 4. Sign In Button
         loginButton = new JButton("Sign In");
         loginButton.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        loginButton.setBackground(new Color(0, 120, 215));
+        loginButton.setBackground(COLOR_TEAL);
         loginButton.setForeground(Color.WHITE);
         loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        loginButton.putClientProperty(FlatClientProperties.STYLE, "arc:10; borderWidth:0;");
-        
+        loginButton.putClientProperty(FlatClientProperties.STYLE, "arc: 10; borderWidth: 0; focusWidth: 0");
         loginButton.addActionListener(e -> handleLogin());
-        panel.add(loginButton, "w 300!, h 45!");
+        
+        loginCard.add(loginButton, "w 320!, h 50!, gaptop 5");
+
+        // Add Card to Center
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0; gbc.gridy = 0;
+        gbc.weightx = 1.0; gbc.weighty = 1.0;
+        gbc.anchor = GridBagConstraints.CENTER;
+        gbc.fill = GridBagConstraints.NONE; 
+        add(loginCard, gbc);
+    }
+    
+    private JLabel createLabel(String text) {
+        JLabel lbl = new JLabel(text);
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lbl.setForeground(COLOR_DARK_GREY);
+        return lbl;
     }
 
     private void handleLogin() {
@@ -99,7 +155,6 @@ public class LoginWindow extends JFrame {
         String password = new String(passField.getPassword());
 
         if (username.isEmpty() || password.isEmpty()) {
-            // FIXED LINE BELOW:
             JOptionPane.showMessageDialog(this, "Please enter your credentials.", "Error", JOptionPane.WARNING_MESSAGE);
             return;
         }

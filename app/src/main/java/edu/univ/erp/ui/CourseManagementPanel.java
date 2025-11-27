@@ -9,6 +9,7 @@ import edu.univ.erp.domain.Section;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
+import java.awt.*;
 import java.util.List;
 
 public class CourseManagementPanel extends JPanel {
@@ -35,8 +36,12 @@ public class CourseManagementPanel extends JPanel {
         this.instructorDAO = new InstructorDAO();
 
         setLayout(new MigLayout("fill, insets 0"));
+        setBackground(Color.WHITE); // White background
         
         JTabbedPane innerTab = new JTabbedPane();
+        innerTab.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        innerTab.setBackground(Color.WHITE); // Tab background
+        
         innerTab.addTab("Add New Course", createAddCoursePanel());
         innerTab.addTab("Schedule Section", createAddSectionPanel());
         
@@ -45,6 +50,7 @@ public class CourseManagementPanel extends JPanel {
 
     private JPanel createAddCoursePanel() {
         JPanel panel = new JPanel(new MigLayout("fillx, insets 20", "[right]10[grow, fill]", "[]15[]"));
+        panel.setBackground(Color.WHITE); // White background
         
         panel.add(new JLabel("Course Code (e.g. CS101):"));
         codeField = new JTextField();
@@ -59,6 +65,9 @@ public class CourseManagementPanel extends JPanel {
         panel.add(creditsSpinner, "wrap");
 
         JButton createBtn = new JButton("Create Course");
+        createBtn.setBackground(new Color(0, 120, 215));
+        createBtn.setForeground(Color.WHITE);
+        createBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
         createBtn.addActionListener(e -> handleCreateCourse());
         panel.add(createBtn, "span, tag right, gaptop 20");
 
@@ -67,6 +76,7 @@ public class CourseManagementPanel extends JPanel {
 
     private JPanel createAddSectionPanel() {
         JPanel panel = new JPanel(new MigLayout("fillx, insets 20", "[right]10[grow, fill]", "[]10[]"));
+        panel.setBackground(Color.WHITE); // White background
 
         panel.add(new JLabel("Select Course:"));
         courseCombo = new JComboBox<>(); 
@@ -97,6 +107,9 @@ public class CourseManagementPanel extends JPanel {
         panel.add(yearSpinner, "wrap");
 
         JButton createBtn = new JButton("Create Section");
+        createBtn.setBackground(new Color(0, 120, 215));
+        createBtn.setForeground(Color.WHITE);
+        createBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
         createBtn.addActionListener(e -> handleCreateSection());
         
         JButton refreshBtn = new JButton("Refresh Lists");

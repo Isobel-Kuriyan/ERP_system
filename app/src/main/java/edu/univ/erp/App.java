@@ -1,8 +1,9 @@
 package edu.univ.erp;
 
-import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.FlatLightLaf; // <--- Changed from FlatDarkLaf
 import edu.univ.erp.ui.LoginWindow;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 
 public class App {
 
@@ -10,7 +11,14 @@ public class App {
     public static void main(String[] args) {
         // 1. Setup Theme (Look and Feel)
         try {
-            FlatDarkLaf.setup();
+            // Use Light Theme to match the white/grey design requirements
+            FlatLightLaf.setup();
+            
+            // Optional: Force specific defaults if needed
+            UIManager.put("TextField.arc", 10);
+            UIManager.put("Component.arc", 10);
+            UIManager.put("Button.arc", 10);
+            
         } catch (Exception ex) {
             System.err.println("Failed to initialize LaF");
         }
