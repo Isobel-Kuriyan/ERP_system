@@ -9,6 +9,7 @@ import edu.univ.erp.domain.ServiceResponse;
 import edu.univ.erp.domain.Student; 
 import edu.univ.erp.service.StudentService;
 import edu.univ.erp.service.TranscriptService;
+import edu.univ.erp.service.SettingsService; 
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
@@ -16,7 +17,7 @@ import javax.swing.border.Border;
 import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableColumnModel; // <--- FIXED: Added Import
+import javax.swing.table.TableColumnModel; 
 import java.awt.*;
 import java.io.File;
 import java.net.URL;
@@ -28,6 +29,7 @@ public class StudentDashboard extends JFrame {
     private final TranscriptService transcriptService;
     private final GradeDAO gradeDAO;
     private final StudentDAO studentDAO; 
+    private final SettingsService settingsService; 
     private final int userId;
     
     private JPanel contentPanel;
@@ -56,15 +58,22 @@ public class StudentDashboard extends JFrame {
         this.transcriptService = new TranscriptService();
         this.gradeDAO = new GradeDAO();
         this.studentDAO = new StudentDAO(); 
+        this.settingsService = new SettingsService(); 
 
         setTitle("Student Portal");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1150, 750);
         setLocationRelativeTo(null);
         
-        setLayout(new MigLayout("fill, insets 0", "[260!]0[grow, fill]", "[grow, fill]"));
+        setLayout(new BorderLayout());
 
-        add(createSidebar(), "cell 0 0, grow");
+        if (settingsService.isMaintenanceModeOn()) {
+            add(createMaintenanceBanner("⚠️ MAINTENANCE MODE: Registration and Drops are Disabled"), BorderLayout.NORTH);
+        }
+
+        JPanel mainContainer = new JPanel(new MigLayout("fill, insets 0", "[260!]0[grow, fill]", "[grow, fill]"));
+        
+        mainContainer.add(createSidebar(), "cell 0 0, grow");
 
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
@@ -75,9 +84,21 @@ public class StudentDashboard extends JFrame {
         contentPanel.add(createGradesPanel(), "GRADES");
         contentPanel.add(createRegisterPanel(), "REGISTER");
 
-        add(contentPanel, "cell 1 0, grow");
+        mainContainer.add(contentPanel, "cell 1 0, grow");
+        
+        add(mainContainer, BorderLayout.CENTER);
         
         showCard("HOME", btnHome);
+    }
+    
+    private JPanel createMaintenanceBanner(String message) {
+        JPanel banner = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        banner.setBackground(new Color(255, 87, 34)); 
+        JLabel label = new JLabel(message);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        label.setForeground(Color.WHITE);
+        banner.add(label);
+        return banner;
     }
     
     private JPanel createSidebar() {
@@ -117,7 +138,6 @@ public class StudentDashboard extends JFrame {
         btnLogout.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnLogout.putClientProperty(FlatClientProperties.STYLE, "background: #fdfdfd; foreground: #d32f2f; borderColor: #f0f0f0; border: 1; focusWidth: 0; arc: 10");
         
-        // FIXED: Ensure this lambda calls the handleLogout method
         btnLogout.addActionListener(e -> handleLogout());
         
         sidebar.add(btnLogout, "h 45!");
@@ -195,6 +215,7 @@ public class StudentDashboard extends JFrame {
         lblActiveCoursesVal = new JLabel("0");
         lblNextClassVal = new JLabel("None");
         
+        // REPOSITIONED: Next Class block moved to the left, next to Active Courses
         statsPanel.add(createDynamicStatCard("Next Class", lblNextClassVal, new Color(0, 150, 136), "\u23F0"));
         statsPanel.add(createDynamicStatCard("Active Courses", lblActiveCoursesVal, new Color(106, 27, 154), null)); 
         

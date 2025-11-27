@@ -22,12 +22,14 @@ public class StudentService {
     private final SectionDAO sectionDAO;
     private final EnrollmentDAO enrollmentDAO;
     private final StudentDAO studentDAO;
-
+    private final SettingsService settingsService; // Make sure this is imported or available in package
+    
     public StudentService() {
         this.accessControl = new AccessControl();
         this.sectionDAO = new SectionDAO();
         this.enrollmentDAO = new EnrollmentDAO();
         this.studentDAO = new StudentDAO();
+        this.settingsService = new SettingsService();
     }
 
     public List<SectionCatalogRow> getCatalog() {
@@ -44,12 +46,12 @@ public class StudentService {
         return studentDAO.getStudentIdByUserId(userId);
     }
 
-    // --- NEW METHOD: Get Enrolled Count ---
+    // --- METHOD: Get Enrolled Count ---
     public int getActiveCoursesCount(int userId) {
         return getMySchedule(userId).size();
     }
 
-    // --- NEW METHOD: Get Next Class ---
+    // --- METHOD: Get Next Class ---
     public String getNextClassDetails(int userId) {
         List<SectionCatalogRow> schedule = getMySchedule(userId);
         if (schedule.isEmpty()) return "No classes enrolled";
@@ -58,21 +60,35 @@ public class StudentService {
         DayOfWeek today = now.getDayOfWeek();
         LocalTime currentTime = now.toLocalTime();
 
-        // Simplified logic: Find the first class that is later today or earliest in the week
-        // Real logic would need complex recurring event handling.
-        // Here we check for classes today after now, or just return the first one found.
-        
         List<ClassSession> sessions = new ArrayList<>();
 
         for (SectionCatalogRow row : schedule) {
-            String timeStr = row.getSection().getDayTime(); // "Mon/Wed 10:00-11:30"
+            String timeStr = row.getSection().getDayTime(); // e.g. "Mon/Wed 10:00-11:30"
             if (timeStr == null || !timeStr.contains(" ")) continue;
 
             try {
+                // Robust parsing for format "Days TimeRange"
                 String[] parts = timeStr.split(" ");
-                String[] days = parts[0].split("/");
-                String startTimeStr = parts[1].split("-")[0];
-                LocalTime startTime = LocalTime.parse(startTimeStr);
+                if (parts.length < 2) continue;
+
+                String[] days = parts[0].split("/"); // Split "Mon/Wed" -> ["Mon", "Wed"]
+                String startTimeStr = parts[1].split("-")[0]; // Split "10:00-11:30" -> "10:00"
+                
+                // Handle potential time parsing errors gracefully
+                LocalTime startTime;
+                try {
+                     startTime = LocalTime.parse(startTimeStr);
+                } catch (Exception e) {
+                    // Fallback for simple hour formats like "10:00" vs "10"
+                    if (startTimeStr.contains(":")) {
+                         String[] t = startTimeStr.split(":");
+                         int h = Integer.parseInt(t[0]);
+                         int m = Integer.parseInt(t[1]);
+                         startTime = LocalTime.of(h, m);
+                    } else {
+                         continue; 
+                    }
+                }
 
                 for (String dayStr : days) {
                     DayOfWeek day = parseDay(dayStr);
@@ -81,24 +97,26 @@ public class StudentService {
                     }
                 }
             } catch (Exception e) {
-                // Ignore parsing errors
+                // Ignore parsing errors for single bad rows so UI doesn't crash
+                System.err.println("Error parsing schedule for next class: " + timeStr);
             }
         }
         
         if (sessions.isEmpty()) return "No schedule data";
 
-        // Sort sessions by Day then Time
+        // Sort sessions by Day then Time to find the absolute order in a week
         sessions.sort(Comparator.comparing((ClassSession s) -> s.day).thenComparing(s -> s.time));
 
-        // Find next
+        // Find the next upcoming session
         for (ClassSession s : sessions) {
+            // If day is later in the week OR (same day AND time is later)
             if (s.day.compareTo(today) > 0 || (s.day == today && s.time.isAfter(currentTime))) {
                 String dayName = s.day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
                 return s.code + " (" + dayName + " " + s.time + " in " + s.room + ")";
             }
         }
 
-        // If nothing left this week, wrap around to the first session of the week
+        // If nothing left this week, wrap around to the first session of next week
         ClassSession first = sessions.get(0);
         String dayName = first.day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
         return first.code + " (" + dayName + " " + first.time + " in " + first.room + ")";
@@ -118,9 +136,15 @@ public class StudentService {
     }
 
     public ServiceResponse registerForSection(int userId, int sectionId) {
-        if (accessControl.isMaintenanceEnabled()) {
+        // 1. Check Maintenance Mode
+        if (settingsService.isMaintenanceModeOn()) { // Use SettingsService check
             return new ServiceResponse(false, "System is under maintenance. Registration blocked.");
         }
+        // 2. Check Deadline
+        if (settingsService.isDeadlinePassed()) {
+             return new ServiceResponse(false, "Registration failed: Add/Drop deadline has passed.");
+        }
+
         int studentId = studentDAO.getStudentIdByUserId(userId);
         if (studentId == -1) {
             return new ServiceResponse(false, "Student profile not found.");
@@ -128,6 +152,10 @@ public class StudentService {
         if (enrollmentDAO.isEnrolled(studentId, sectionId)) {
             return new ServiceResponse(false, "You are already enrolled in this section.");
         }
+        
+        // 3. Check Capacity (Database enforcement is best, but check logic here if needed)
+        // For now relying on UI filter, but a race condition check would go here.
+
         boolean success = enrollmentDAO.enroll(studentId, sectionId);
         if (success) {
             return new ServiceResponse(true, "Successfully enrolled!");
@@ -137,9 +165,15 @@ public class StudentService {
     }
 
     public ServiceResponse dropSection(int userId, int sectionId) {
-        if (accessControl.isMaintenanceEnabled()) {
+        // 1. Check Maintenance Mode
+        if (settingsService.isMaintenanceModeOn()) {
             return new ServiceResponse(false, "System is under maintenance. Cannot drop classes.");
         }
+        // 2. Check Deadline
+        if (settingsService.isDeadlinePassed()) {
+             return new ServiceResponse(false, "Drop failed: Add/Drop deadline has passed.");
+        }
+
         int studentId = studentDAO.getStudentIdByUserId(userId);
         if (enrollmentDAO.drop(studentId, sectionId)) {
             return new ServiceResponse(true, "Successfully dropped section.");

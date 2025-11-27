@@ -3,16 +3,19 @@ package edu.univ.erp.ui;
 import com.formdev.flatlaf.FlatClientProperties;
 import edu.univ.erp.domain.ServiceResponse;
 import edu.univ.erp.service.AdminService;
+import edu.univ.erp.service.SettingsService; // Added
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
 import java.net.URL;
+import java.time.LocalDate; // Added
 
 public class AdminDashboard extends JFrame {
 
     private final AdminService adminService;
+    private final SettingsService settingsService; // Added
     private final int userId;
     
     private JPanel contentPanel;
@@ -29,29 +32,47 @@ public class AdminDashboard extends JFrame {
     public AdminDashboard(int userId) {
         this.userId = userId;
         this.adminService = new AdminService();
+        this.settingsService = new SettingsService();
 
         setTitle("Admin Dashboard");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1150, 750);
         setLocationRelativeTo(null);
         
-        setLayout(new MigLayout("fill, insets 0", "[260!]0[grow, fill]", "[grow, fill]"));
+        setLayout(new BorderLayout());
 
-        add(createSidebar(), "cell 0 0, grow");
+        if (settingsService.isMaintenanceModeOn()) {
+            add(createMaintenanceBanner("⚠️ SYSTEM IS IN MAINTENANCE MODE"), BorderLayout.NORTH);
+        }
+
+        JPanel mainContainer = new JPanel(new MigLayout("fill, insets 0", "[260!]0[grow, fill]", "[grow, fill]"));
+
+        mainContainer.add(createSidebar(), "cell 0 0, grow");
 
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(COLOR_BG);
 
-        // Add screens
         contentPanel.add("SETTINGS", createSettingsPanel());
         contentPanel.add("USERS", new UserManagementPanel());
         contentPanel.add("COURSES", new CoursePanel());   
         contentPanel.add("SECTIONS", new SectionPanel()); 
 
-        add(contentPanel, "cell 1 0, grow");
+        mainContainer.add(contentPanel, "cell 1 0, grow");
+
+        add(mainContainer, BorderLayout.CENTER);
         
         showCard("SETTINGS", btnSettings);
+    }
+
+    private JPanel createMaintenanceBanner(String message) {
+        JPanel banner = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        banner.setBackground(new Color(220, 53, 69)); 
+        JLabel label = new JLabel(message);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        label.setForeground(Color.WHITE);
+        banner.add(label);
+        return banner;
     }
 
     private JPanel createSidebar() {
@@ -77,7 +98,6 @@ public class AdminDashboard extends JFrame {
         sidebar.add(iconLabel, "align center, gapbottom 10");
         sidebar.add(appTitle, "align center, gapbottom 50");
 
-        // Navigation Buttons
         btnSettings = createSidebarButton("System Settings", "SETTINGS");
         btnUsers = createSidebarButton("Manage Users", "USERS");
         btnCourses = createSidebarButton("Manage Courses", "COURSES");
@@ -142,9 +162,9 @@ public class AdminDashboard extends JFrame {
         }
     }
 
-    // --- 1. SETTINGS PANEL ---
+    // --- 1. SETTINGS PANEL (UPDATED) ---
     private JPanel createSettingsPanel() {
-        JPanel panel = new JPanel(new MigLayout("fillx, insets 40 50 40 50", "[grow]", "[]20[]"));
+        JPanel panel = new JPanel(new MigLayout("fillx, insets 40 50 40 50", "[grow]", "[]20[]20[]")); // Added gap for new card
         panel.setOpaque(false);
 
         JLabel title = new JLabel("System Settings");
@@ -152,6 +172,7 @@ public class AdminDashboard extends JFrame {
         title.setForeground(COLOR_DARK_GREY);
         panel.add(title, "wrap");
 
+        // --- MAINTENANCE CARD ---
         JPanel card = new JPanel(new MigLayout("fill, insets 20"));
         card.setBackground(Color.WHITE);
         card.setBorder(new MatteBorder(1, 1, 1, 1, new Color(230, 230, 230)));
@@ -169,7 +190,46 @@ public class AdminDashboard extends JFrame {
         card.add(infoLabel, "growx, wrap 15");
         card.add(maintenanceToggle);
 
-        panel.add(card, "growx, h 150!, top");
+        panel.add(card, "growx, h 150!, wrap");
+
+        // --- DEADLINE CARD (NEW) ---
+        JPanel deadlineCard = new JPanel(new MigLayout("fill, insets 20"));
+        deadlineCard.setBackground(Color.WHITE);
+        deadlineCard.setBorder(new MatteBorder(1, 1, 1, 1, new Color(230, 230, 230)));
+        deadlineCard.putClientProperty(FlatClientProperties.STYLE, "arc: 15");
+
+        JLabel deadLabel = new JLabel("<html><b>Add/Drop Deadline</b><br>Set the last date for course changes.</html>");
+        deadLabel.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        deadLabel.setForeground(COLOR_DARK_GREY);
+        
+        JTextField dateField = new JTextField();
+        dateField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "YYYY-MM-DD");
+        dateField.putClientProperty(FlatClientProperties.STYLE, "arc: 10; margin: 5,10,5,10; borderWidth: 1; borderColor: #cccccc");
+        
+        // Load current setting
+        LocalDate current = settingsService.getAddDropDeadline();
+        if (current != null) dateField.setText(current.toString());
+
+        JButton saveDateBtn = new JButton("Set Deadline");
+        saveDateBtn.setBackground(COLOR_PRIMARY);
+        saveDateBtn.setForeground(Color.WHITE);
+        saveDateBtn.putClientProperty(FlatClientProperties.STYLE, "arc: 10; borderWidth: 0");
+        saveDateBtn.addActionListener(e -> {
+            try {
+                LocalDate date = LocalDate.parse(dateField.getText().trim());
+                settingsService.setAddDropDeadline(date);
+                JOptionPane.showMessageDialog(this, "Deadline set to " + date);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Invalid Date Format. Use YYYY-MM-DD", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        deadlineCard.add(deadLabel, "growx, wrap 10");
+        deadlineCard.add(dateField, "w 150!, split 2");
+        deadlineCard.add(saveDateBtn, "h 35!");
+
+        panel.add(deadlineCard, "growx, h 150!");
+        
         return panel;
     }
 

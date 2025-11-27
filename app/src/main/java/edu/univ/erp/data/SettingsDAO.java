@@ -14,6 +14,30 @@ public class SettingsDAO {
      * Checks if maintenance mode is currently on.
      * @return true if maintenance is on, false otherwise.
      */
+    public String getSetting(String key) {
+        String sql = "SELECT `value` FROM `settings` WHERE `key` = ?";
+        try (Connection conn = ErpDbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, key);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) return rs.getString("value");
+        } catch (SQLException e) { e.printStackTrace(); }
+        return null;
+    }
+
+    public void saveSetting(String key, String value) {
+        // Use INSERT ... ON DUPLICATE KEY UPDATE logic manually or via query
+        // For simplicity with MySQL:
+        String sql = "INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?";
+        try (Connection conn = ErpDbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, key);
+            stmt.setString(2, value);
+            stmt.setString(3, value);
+            stmt.executeUpdate();
+        } catch (SQLException e) { e.printStackTrace(); }
+    }
+    
     public boolean isMaintenanceModeOn() {
         String sql = "SELECT `value` FROM `settings` WHERE `key` = 'maintenance_on'";
         

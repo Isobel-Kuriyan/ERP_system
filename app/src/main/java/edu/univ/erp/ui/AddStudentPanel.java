@@ -12,6 +12,8 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.sql.*;
 import java.util.List;
 
@@ -22,11 +24,11 @@ public class AddStudentPanel extends JPanel {
     // Form Fields
     private JTextField usernameField;
     private JPasswordField passwordField;
-    private JSpinner rollNoSpinner;
+    private JTextField rollNoField; // Changed back to JTextField
     private JComboBox<String> programCombo; 
     private JSpinner yearSpinner;
     private JButton actionBtn;
-    private JButton deleteBtn; // NEW
+    private JButton deleteBtn;
     private JButton cancelBtn;
 
     // List Fields
@@ -37,6 +39,7 @@ public class AddStudentPanel extends JPanel {
 
     private StudentDTO selectedStudent = null;
     
+    // Colors
     private final Color COLOR_LIGHT_GREY = new Color(0xF2F2F2);
     private final Color COLOR_BG = Color.WHITE;
 
@@ -45,7 +48,10 @@ public class AddStudentPanel extends JPanel {
         setLayout(new MigLayout("fill, insets 20", "[grow][350!]", "[grow]"));
         setBackground(COLOR_BG);
 
+        // Left: Form Panel
         add(createFormPanel(), "grow");
+
+        // Right: List Panel
         add(createListPanel(), "grow");
         
         refreshList();
@@ -65,12 +71,21 @@ public class AddStudentPanel extends JPanel {
         styleField(passwordField);
         panel.add(passwordField, "h 35!");
 
-        panel.add(new JLabel("Roll No (8 digits):"));
-        rollNoSpinner = new JSpinner(new SpinnerNumberModel(20250001, 10000000, 99999999, 1));
-        JSpinner.NumberEditor rollEditor = new JSpinner.NumberEditor(rollNoSpinner, "########");
-        rollNoSpinner.setEditor(rollEditor);
-        styleField(rollEditor.getTextField());
-        panel.add(rollNoSpinner, "h 35!");
+        panel.add(new JLabel("Roll No (Numeric):"));
+        rollNoField = createStyledTextField();
+        // Add key listener to restrict non-numeric input
+        rollNoField.addKeyListener(new KeyAdapter() {
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (!((c >= '0') && (c <= '9') ||
+                   (c == KeyEvent.VK_BACK_SPACE) ||
+                   (c == KeyEvent.VK_DELETE))) {
+                    getToolkit().beep();
+                    e.consume();
+                }
+            }
+        });
+        panel.add(rollNoField, "h 35!");
 
         panel.add(new JLabel("Program:"));
         programCombo = new JComboBox<>(new String[]{"B.Tech Computer Science", "B.Tech Electronics"});
@@ -92,7 +107,6 @@ public class AddStudentPanel extends JPanel {
         actionBtn.putClientProperty(FlatClientProperties.STYLE, "arc: 10; borderWidth: 0");
         actionBtn.addActionListener(e -> handleAction());
 
-        // NEW Delete Button
         deleteBtn = new JButton("Delete");
         deleteBtn.setBackground(new Color(220, 53, 69));
         deleteBtn.setForeground(Color.WHITE);
@@ -164,19 +178,14 @@ public class AddStudentPanel extends JPanel {
         passwordField.setText("");
         passwordField.setToolTipText("Leave empty to keep current password");
         
-        try {
-            int roll = Integer.parseInt(selected.rollNo());
-            rollNoSpinner.setValue(roll);
-        } catch (NumberFormatException e) {
-            rollNoSpinner.setValue(20250001);
-        }
+        rollNoField.setText(selected.rollNo());
         
         programCombo.setSelectedItem(selected.program());
         yearSpinner.setValue(selected.year());
 
         actionBtn.setText("Update Student");
         actionBtn.setBackground(new Color(255, 152, 0));
-        deleteBtn.setVisible(true); // Show delete
+        deleteBtn.setVisible(true); 
         cancelBtn.setVisible(true);
     }
 
@@ -189,23 +198,26 @@ public class AddStudentPanel extends JPanel {
         passwordField.setText("");
         passwordField.setToolTipText(null);
         
-        rollNoSpinner.setValue(20250001);
+        rollNoField.setText("");
         if (programCombo.getItemCount() > 0) programCombo.setSelectedIndex(0);
         yearSpinner.setValue(2025);
         
         actionBtn.setText("Create Student");
         actionBtn.setBackground(new Color(0, 120, 215));
-        deleteBtn.setVisible(false); // Hide delete
+        deleteBtn.setVisible(false);
         cancelBtn.setVisible(false);
     }
 
     private void handleAction() {
-        if (selectedStudent == null) handleCreate();
-        else handleUpdate();
+        if (selectedStudent == null) {
+            handleCreate();
+        } else {
+            handleUpdate();
+        }
     }
 
     private void handleUpdate() {
-        String roll = String.valueOf(rollNoSpinner.getValue());
+        String roll = rollNoField.getText().trim();
         String prog = (String) programCombo.getSelectedItem(); 
         int year = (int) yearSpinner.getValue();
         
@@ -238,11 +250,11 @@ public class AddStudentPanel extends JPanel {
     private void handleCreate() {
         String u = usernameField.getText().trim();
         String p = new String(passwordField.getPassword());
-        String roll = String.valueOf(rollNoSpinner.getValue());
+        String roll = rollNoField.getText().trim();
         String prog = (String) programCombo.getSelectedItem(); 
         int year = (int) yearSpinner.getValue();
 
-        if (u.isEmpty() || p.isEmpty()) {
+        if (u.isEmpty() || p.isEmpty() || roll.isEmpty()) {
             JOptionPane.showMessageDialog(this, "All fields are required.");
             return;
         }
